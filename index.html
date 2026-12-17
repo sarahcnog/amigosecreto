@@ -69,7 +69,12 @@ li small{display:block;color:var(--mut);font-size:.84rem;margin-top:2px}
 .x{background:transparent;color:var(--mut);border-color:transparent;padding:6px 10px;min-height:34px;font-size:1rem}
 .x:hover:not(:disabled){background:var(--soft);color:var(--ac);box-shadow:none}
 .err{color:#b13d3d;font-size:.87rem;min-height:1.3em;margin:8px 0 0}
-.sent a.btn{background:transparent;color:var(--ok);border:1px solid var(--ok)}
+.sent .send-status{color:var(--ok)}
+.send-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.send-actions button{min-height:38px;padding:8px 11px;font-size:.82rem}
+.send-actions .copy-btn{background:transparent;color:var(--tx);border-color:var(--bd)}
+.send-actions .copy-btn:hover:not(:disabled){background:var(--soft);border-color:var(--ac);box-shadow:none}
+.send-status{display:block;font-size:.74rem;color:var(--mut);text-align:right;margin-top:3px}
 .note{font-size:.83rem;color:var(--mut);margin:7px 0 0;line-height:1.5}
 .hide{display:none!important}
 .prev{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px dashed var(--bd);border-radius:12px;padding:14px;font-size:.9rem;max-height:260px;overflow:auto}
@@ -112,6 +117,7 @@ button.danger:hover:not(:disabled){background:#fff0ee;box-shadow:none}
 #rvOut{padding:12px 0 4px}
 #result .card{padding:22px}
 #envios li{align-items:center}
+#envios li>div:first-child{min-width:0;flex:1}
 a:not(.btn){color:var(--ac);font-weight:650;text-decoration-thickness:1px;text-underline-offset:3px}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--ac) 38%,transparent);outline-offset:3px}
 @media(max-width:560px){
@@ -222,7 +228,7 @@ a:not(.btn){color:var(--ac);font-weight:650;text-decoration-thickness:1px;text-u
   <section id="result" class="hide">
     <div class="card">
       <h2>Sorteio realizado com sucesso!</h2>
-      <p class="note">Copie a mensagem individual e envie pelo WhatsApp. Os resultados e os acessos ficam registrados na auditoria privada do organizador.</p>
+      <p class="note">Abra o WhatsApp com a mensagem individual já preenchida ou copie o texto para enviar por outro meio. Para concluir, confirme o envio no próprio WhatsApp. Os resultados e os acessos ficam registrados na auditoria privada do organizador.</p>
       <p class="note" id="auditStatus">Os acessos dos participantes serão registrados automaticamente.</p>
       <p class="note" id="auditLinkWrap"></p>
       <ul id="envios"></ul>
@@ -404,25 +410,41 @@ a:not(.btn){color:var(--ac);font-weight:650;text-decoration-thickness:1px;text-u
     draw.forEach(function(x){
       var li=el('li',sent[x.de.tel]?'sent':'');
       var d=el('div');d.appendChild(el('strong','',x.de.nome));d.appendChild(el('small','',fmt(x.de.tel)));
-      var b=el('button','',sent[x.de.tel]?'✓ Mensagem copiada':'Copiar mensagem');
-      b.type='button';
+      var actions=el('div','send-actions');
       var m=build({nome:x.de.nome,evento:evento(),info:$('info').value.trim(),link:x.link});
-      b.onclick=function(){
-        b.disabled=true;
-        copyText(m).then(function(result){
-          if(result==='manual'){
-            b.disabled=false;
-            b.textContent='Copie o texto exibido';
-            return;
-          }
+      var wa=el('button','',sent[x.de.tel]?'✓ WhatsApp aberto':'Enviar pelo WhatsApp');
+      wa.type='button';
+      wa.onclick=function(){
+        var phone=normPhone(x.de.tel);
+        if(!phone){window.alert('Número de WhatsApp inválido para '+x.de.nome+'.');return}
+        var url='https://wa.me/'+phone+'?text='+encodeURIComponent(m);
+        var opened=window.open(url,'_blank','noopener,noreferrer');
+        if(opened){
           sent[x.de.tel]=true;
           renderEnvios();
+        }else{
+          window.alert('O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.');
+        }
+      };
+      var copy=el('button','copy-btn','Copiar mensagem');
+      copy.type='button';
+      copy.onclick=function(){
+        copy.disabled=true;
+        copyText(m).then(function(result){
+          if(result==='manual'){
+            copy.disabled=false;
+            copy.textContent='Copie o texto exibido';
+            return;
+          }
+          copy.textContent='✓ Copiada';
+          copy.disabled=false;
         }).catch(function(){
-          b.disabled=false;
-          b.textContent='Tente copiar novamente';
+          copy.disabled=false;
+          copy.textContent='Tente copiar novamente';
         });
       };
-      li.appendChild(d);li.appendChild(b);ul.appendChild(li);
+      actions.appendChild(wa);actions.appendChild(copy);
+      li.appendChild(d);li.appendChild(actions);ul.appendChild(li);
     });
   }
   function show(r){$('setup').classList.toggle('hide',r);$('result').classList.toggle('hide',!r);window.scrollTo(0,0)}
