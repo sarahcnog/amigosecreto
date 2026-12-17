@@ -281,7 +281,7 @@ a:not(.btn){color:var(--ac);font-weight:650;text-decoration-thickness:1px;text-u
        .replace(/\{evento\}/g,function(){return v.evento})
        .replace(/\{info\}/g,function(){return v.info})
        .replace(/\{link\}/g,function(){return v.link});
-    return t.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();
+    return t.replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim().normalize('NFC');
   }
   function renderPrev(){
     var nome=people.length?people[0].nome:'Maria';
@@ -417,7 +417,14 @@ a:not(.btn){color:var(--ac);font-weight:650;text-decoration-thickness:1px;text-u
       wa.onclick=function(){
         var phone=normPhone(x.de.tel);
         if(!phone){window.alert('Número de WhatsApp inválido para '+x.de.nome+'.');return}
-        var url='https://wa.me/'+phone+'?text='+encodeURIComponent(m);
+        // URLSearchParams codifica o texto em UTF-8, preservando emojis e acentos.
+        if(m.indexOf('\uFFFD')!==-1){
+          window.alert('A mensagem contém caracteres inválidos (�). Revise o texto e substitua esses símbolos antes de enviar.');
+          return;
+        }
+        var params=new URLSearchParams();
+        params.set('text',m);
+        var url='https://wa.me/'+phone+'?'+params.toString();
         var opened=window.open(url,'_blank','noopener,noreferrer');
         if(opened){
           sent[x.de.tel]=true;
