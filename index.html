@@ -432,14 +432,23 @@ a:not(.btn){color:var(--ac);font-weight:650;text-decoration-thickness:1px;text-u
           window.alert('A mensagem contém caracteres inválidos (�). Revise o texto e substitua esses símbolos antes de enviar.');
           return;
         }
-        var url='https://wa.me/'+phone+'?text='+encodeWhatsAppText(m);
-        var opened=window.open(url,'_blank','noopener,noreferrer');
-        if(opened){
+        // Evita transferir emojis pela query string: copia o texto original
+        // e abre apenas a conversa, sem parâmetro text na URL.
+        var opened=window.open('about:blank','_blank');
+        if(!opened){
+          window.alert('O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.');
+          return;
+        }
+        opened.opener=null;
+        copyText(m).then(function(result){
+          opened.location.href='https://wa.me/'+phone;
           sent[x.de.tel]=true;
           renderEnvios();
-        }else{
-          window.alert('O navegador bloqueou a abertura do WhatsApp. Permita pop-ups para este site e tente novamente.');
-        }
+          window.alert('Mensagem copiada! No WhatsApp, clique no campo de texto e cole com Ctrl+V para preservar os emojis.');
+        }).catch(function(){
+          opened.close();
+          window.alert('Não foi possível copiar a mensagem. Use o botão “Copiar mensagem” e cole manualmente no WhatsApp.');
+        });
       };
       var copy=el('button','copy-btn','Copiar mensagem');
       copy.type='button';
